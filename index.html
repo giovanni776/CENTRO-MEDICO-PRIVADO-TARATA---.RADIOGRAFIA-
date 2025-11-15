@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Radiografías - Clínica</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            width: auto;
+            display: inline-block;
+            margin: 5px;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.show {
+            display: block;
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .code-display {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+            border: 2px dashed #667eea;
+        }
+
+        .code-display .code {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            letter-spacing: 3px;
+            margin: 10px 0;
+        }
+
+        .radiografia-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .radiografia-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.3s;
+        }
+
+        .radiografia-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .radiografia-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .radiografia-card .info {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .code-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        .image-viewer {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .image-viewer img {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .image-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .image-info p {
+            margin: 8px 0;
+            color: #555;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            flex: 1;
+            min-width: 150px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-bar input,
+        .search-bar select {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .preview-container {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .preview-container img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            background: rgba(0,0,0,0.5);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Sistema de Radiografías</h1>
+            <p>CENTRO MEDICO PRIVADO TARATA - DR. JUAN MARCELO VALLEJO</p>
+        </div>
+
+        <div class="content">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('paciente')">👤 Paciente</button>
+                <button class="tab" onclick="switchTab('admin')">🔐 Administrador</button>
+            </div>
+
+            <!-- SECCIÓN PACIENTE -->
+            <div id="paciente" class="section active">
+                <h2 style="margin-bottom: 20px; color: #333;">Ver mis Radiografías</h2>
+                <p style="color: #666; margin-bottom: 20px;">Ingresa el código que te proporcionó la clínica</p>
+                
+                <div id="pacienteAlert" class="alert"></div>
+
+                <div class="form-group">
+                    <label for="codigoPaciente">Código de Acceso:</label>
+                    <input type="text" id="codigoPaciente" placeholder="Ejemplo: RAD-123456" style="text-transform: uppercase;">
+                </div>
+
+                <button class="btn" onclick="verRadiografia()">🔍 Ver Radiografía</button>
+
+                <div id="imageViewer" style="display: none;">
+                    <div class="image-viewer">
+                        <img id="radiografiaImg" src="" alt="Radiografía" onclick="openModal(this.src)">
+                        <div class="image-info">
+                            <p><strong>📋 Carnet:</strong> <span id="infoCarnet"></span></p>
+                            <p><strong>📅 Fecha:</strong> <span id="infoFecha"></span></p>
+                            <p><strong>🔑 Código:</strong> <span id="infoCodigo"></span></p>
+                            <div id="infoNotasContainer" style="display: none;">
+                                <p><strong>📝 Observaciones:</strong></p>
+                                <div id="infoNotas" style="background: #fffbea; padding: 10px; border-radius: 5px; border-left: 3px solid #f59e0b; margin-top: 5px;"></div>
+                            </div>
+                        </div>
+                        <button class="btn btn-success btn-small" onclick="descargarRadiografia()">
+                            💾 Descargar Imagen
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN ADMINISTRADOR -->
+            <div id="admin" class="section">
+                <div id="loginSection">
+                    <h2 style="margin-bottom: 20px; color: #333;">Acceso Administrador</h2>
+                    <div id="adminAlert" class="alert"></div>
+                    <div class="form-group">
+                        <label for="passwordAdmin">Contraseña:</label>
+                        <input type="password" id="passwordAdmin" placeholder="Ingresa la contraseña">
+                    </div>
+                    <button class="btn" onclick="loginAdmin()">🔓 Ingresar</button>
+                    <p style="margin-top: 15px; font-size: 12px; color: #999; text-align: center;">
+                        Contraseña por defecto: <strong>admin123</strong>
+                    </p>
+                </div>
+
+                <div id="adminPanel" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e0e0e0;">
+                        <h2 style="color: #333;">Panel de Administración</h2>
+                        <button class="btn btn-danger btn-small" onclick="logoutAdmin()">Cerrar Sesión</button>
+                    </div>
+
+                    <div class="stats-bar">
+                        <div class="stat-card">
+                            <div class="number" id="totalRadiografias">0</div>
+                            <div class="label">Total Radiografías</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="number" id="totalPacientes">0</div>
+                            <div class="label">Pacientes Únicos</div>
+                        </div>
+                    </div>
+
+                    <div id="adminPanelAlert" class="alert"></div>
+
+                    <h3 style="margin-bottom: 15px; color: #555;">📤 Subir Nueva Radiografía</h3>
+
+                    <div class="form-group">
+                        <label for="carnetPaciente">Número de Carnet:</label>
+                        <input type="text" id="carnetPaciente" placeholder="12345678">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notasMedicas">Observaciones Médicas (Opcional):</label>
+                        <textarea id="notasMedicas" placeholder="Ej: Fractura en radio derecho..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="imagenRadiografia">Imagen (JPG/PNG):</label>
+                        <input type="file" id="imagenRadiografia" accept="image/jpeg,image/png" onchange="previewImagen()">
+                    </div>
+
+                    <div id="previewContainer" class="preview-container" style="display: none;">
+                        <p style="font-size: 14px; color: #666; margin-bottom: 10px;">Vista previa:</p>
+                        <img id="previewImg" src="" alt="Vista previa">
+                    </div>
+
+                    <button class="btn" id="btnSubir" onclick="subirRadiografia()">💾 Guardar Radiografía</button>
+
+                    <div id="codigoGenerado" style="display: none;" class="code-display">
+                        <p style="font-size: 14px; color: #666;">✅ Radiografía guardada</p>
+                        <p style="font-size: 16px; color: #333; font-weight: 600; margin-top: 10px;">Código:</p>
+                        <div class="code" id="codigoTexto"></div>
+                        <button class="btn btn-small" onclick="copiarCodigo()" style="margin-top: 15px;">
+                            📋 Copiar Código
+                        </button>
+                    </div>
+
+                    <hr style="margin: 30px 0; border: none; border-top: 2px solid #e0e0e0;">
+
+                    <h3 style="margin-bottom: 15px; color: #555;">📊 Radiografías Guardadas</h3>
+                    
+                    <div class="search-bar">
+                        <input type="text" id="buscarCarnet" placeholder="🔍 Buscar por carnet..." oninput="filtrarRadiografias()">
+                        <select id="ordenarPor" onchange="filtrarRadiografias()">
+                            <option value="fecha-desc">📅 Más recientes</option>
+                            <option value="fecha-asc">📅 Más antiguas</option>
+                            <option value="carnet-asc">📋 Carnet A-Z</option>
+                        </select>
+                        <button class="btn btn-small" onclick="cargarRadiografias()">🔄 Actualizar</button>
+                    </div>
+
+                    <div id="radiografiasLista"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <button class="modal-close" onclick="closeModal(); event.stopPropagation()">×</button>
+        <img id="modalImg" src="" alt="Radiografía" onclick="event.stopPropagation()">
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
